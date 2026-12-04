@@ -1,0 +1,364 @@
+# Flink 2.0 — Phase 2: Creator Storefront Implementation
+
+We are going to implement Phase 2 of the Flink roadmap first.
+
+For now, focus exclusively on building a complete, production-ready Creator Storefront.
+
+**Do not implement Phase 3 (Monetization) yet.**
+
+You already know Flink's existing architecture, codebase, database, authentication and technology stack. Inspect the existing implementation and follow its established conventions.
+
+## 1. Development workflow
+
+Before changing anything:
+
+1. Inspect the existing repository.
+2. Understand the current profile management implementation.
+3. Inspect the database schema and relationships.
+4. Identify reusable components, services, hooks and utilities.
+5. Identify existing design patterns and authorization rules.
+6. Create a new Git feature branch:
+
+`feature/creator-storefront`
+
+Do not modify the existing production deployment.
+
+After the audit, provide a concise implementation plan and proceed with development.
+
+## 2. Product Management
+
+Implement complete product CRUD functionality.
+
+Creators should be able to:
+
+- Add products.
+- Edit products.
+- Delete products.
+- Publish/unpublish products.
+- Reorder products.
+- Preview products.
+
+Product fields:
+
+- Product name.
+- Description.
+- Product image.
+- Selling price.
+- Original price (optional).
+- Currency.
+- Category.
+- Regular product URL.
+- Affiliate URL (optional).
+- Product type.
+- Published status.
+- Display order.
+- Created/updated timestamps.
+
+Support two product types:
+
+- Regular products.
+- Affiliate products.
+
+Implement appropriate validation and error handling.
+
+## 3. Product Image Management
+
+Use the existing storage infrastructure.
+
+Implement:
+
+- Image upload.
+- Image preview.
+- Image replacement.
+- Image deletion.
+- File type and size validation.
+- Secure storage permissions.
+
+Never store image binaries directly in database records.
+
+## 4. Product Collections
+
+Allow creators to organise products into collections.
+
+Examples:
+
+- My Favourite Gadgets.
+- Fitness Essentials.
+- Travel Essentials.
+- Fashion Picks.
+- Everyday Essentials.
+
+Implement:
+
+- Create collections.
+- Edit collections.
+- Delete collections.
+- Add/remove products.
+- Reorder products.
+- Reorder collections.
+- Publish/unpublish collections.
+
+Products should be reusable across collections if the data model supports it cleanly.
+
+## 5. Public Creator Storefront
+
+Integrate the storefront directly into existing public Flink profiles.
+
+Example:
+
+`myflink.in/username`
+
+Add a Store section to the public profile.
+
+Display:
+
+- Product images.
+- Product names.
+- Prices.
+- Original prices when available.
+- Product descriptions.
+- Categories.
+- Collections.
+- Shopping links.
+
+Requirements:
+
+- Premium and minimal UI.
+- Mobile-first responsive design.
+- Consistent Flink branding.
+- Fast image loading.
+- Proper empty states.
+- SEO-friendly public pages.
+- Proper loading and error states.
+
+The storefront should feel like a natural part of the existing Flink profile.
+
+Creators should be able to enable or disable their storefront.
+
+## 6. Affiliate URL Support
+
+Implement affiliate URL support without building the affiliate monetization system yet.
+
+Requirements:
+
+- Store regular shopping URLs.
+- Store affiliate URLs separately.
+- Identify affiliate products in the creator dashboard.
+- Redirect visitors through a secure tracking endpoint.
+- Redirect to the correct destination.
+- Prevent open redirect vulnerabilities.
+- Add appropriate affiliate disclosures on public storefronts.
+
+Do not fabricate affiliate URLs or automatically convert regular links into affiliate links.
+
+## 7. Product Click Tracking
+
+Implement product click tracking.
+
+Record:
+
+- Product ID.
+- Creator/profile ID.
+- Collection ID, if applicable.
+- Timestamp.
+- Referrer where available.
+- Anonymous visitor/session identifier where appropriate.
+- Destination type.
+
+Implement tracking through a secure backend endpoint.
+
+Add basic duplicate-click protection and reasonable rate limiting.
+
+Do not collect unnecessary personal information.
+
+## 8. Storefront Analytics
+
+Build a creator analytics dashboard.
+
+Display:
+
+- Total storefront views.
+- Unique visitors where measurable.
+- Total product clicks.
+- Product-wise clicks.
+- Most popular products.
+- Collection-wise engagement.
+- Click-through rate.
+- Daily and monthly trends.
+
+Filters:
+
+- Last 7 days.
+- Last 30 days.
+- Last 90 days.
+- Custom date range if practical.
+
+Use efficient database aggregation.
+
+Creators must only access their own analytics.
+
+## 9. Dashboard Integration
+
+Integrate the new functionality into the existing Flink dashboard.
+
+Add appropriate navigation entries:
+
+- Overview.
+- My Profile.
+- Social Links.
+- My Store.
+- Products.
+- Collections.
+- Store Analytics.
+- Settings.
+
+Follow the existing routing and navigation conventions.
+
+Avoid creating duplicate navigation systems.
+
+## 10. Database and Security
+
+Inspect the current database before designing migrations.
+
+Create or modify the necessary tables for:
+
+- Products.
+- Product collections.
+- Collection-product relationships.
+- Storefront settings.
+- Product click events.
+
+Adapt names and relationships to existing Flink conventions.
+
+Implement:
+
+- Foreign keys.
+- Appropriate indexes.
+- Unique constraints.
+- Row Level Security.
+- Secure storage permissions.
+- Server-side authorization.
+- Input validation.
+
+Important rules:
+
+- Creators can only modify their own products and collections.
+- Public visitors can only read published storefront data.
+- Private analytics must never be publicly accessible.
+- Affiliate redirect destinations must be validated.
+- Never expose service-role credentials in frontend code.
+
+Do not weaken existing security policies.
+
+## 11. UI/UX Quality
+
+Follow Flink's existing brand identity:
+
+- White/light backgrounds.
+- Black typography.
+- Pink-to-purple gradient accents.
+- Premium minimal design.
+- Clean layouts.
+- Consistent spacing.
+- Responsive components.
+
+The creator dashboard should be intuitive.
+
+The public storefront should be visually appealing and encourage visitors to explore products.
+
+Include:
+
+- Skeleton loaders.
+- Empty states.
+- Error states.
+- Success feedback.
+- Confirmation dialogs for destructive actions.
+- Accessible controls.
+
+Do not leave non-functional buttons or placeholder interactions.
+
+## 12. Testing
+
+Test the complete user journey:
+
+1. Creator signs in.
+2. Creator creates a product.
+3. Creator uploads an image.
+4. Creator edits and publishes the product.
+5. Creator creates a collection.
+6. Creator adds products to the collection.
+7. Creator enables the storefront.
+8. Public visitor opens the Flink profile.
+9. Visitor browses the storefront.
+10. Visitor clicks a product.
+11. Product click is tracked.
+12. Creator views analytics.
+
+Also test:
+
+- Authorization.
+- RLS policies.
+- Invalid URLs.
+- Image upload failures.
+- Duplicate click handling.
+- Unpublished products.
+- Mobile responsiveness.
+- Existing Flink functionality.
+
+Run the existing test suite, build and lint checks.
+
+Fix regressions introduced by the implementation.
+
+## 13. Strict Scope Boundaries
+
+For this implementation, DO NOT build:
+
+- Affiliate network integrations.
+- Affiliate account connections.
+- Conversion reporting.
+- Commission calculations.
+- Earnings dashboards.
+- Payout systems.
+- Brand collaboration marketplace.
+- Automated Instagram DMs.
+
+These belong to Phase 3 or later.
+
+However, structure the Phase 2 data model so that future monetization can be added without rewriting the storefront.
+
+Do not build speculative infrastructure that isn't needed now.
+
+## 14. Completion Requirements
+
+Phase 2 is considered complete only when:
+
+- Product management works end-to-end.
+- Image management works.
+- Collections work.
+- Public storefront works.
+- Affiliate and regular URLs work.
+- Secure product redirects work.
+- Click tracking works.
+- Storefront analytics work.
+- Database security is verified.
+- Existing functionality remains intact.
+- Build and relevant tests pass.
+
+At completion, provide:
+
+1. Summary of implemented functionality.
+2. Screenshots of important UI sections, if available.
+3. Files created and modified.
+4. Database migrations.
+5. New environment variables, if any.
+6. Security changes.
+7. Tests executed and results.
+8. Known limitations.
+9. Instructions to deploy safely.
+10. Recommended next steps for Phase 3.
+
+**Start with the codebase audit, then implement Phase 2 completely. Do not start Phase 3 until I explicitly approve it.**
+
+
+
+claude --resume 8694891b-c512-4b26-86af-19b74b406d75

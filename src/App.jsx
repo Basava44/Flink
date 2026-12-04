@@ -18,6 +18,8 @@ const TermsOfService = lazy(() => import("./pages/TermsOfService"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const LinktreeAlternative = lazy(() => import("./pages/LinktreeAlternative"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
+const StorePage = lazy(() => import("./pages/StorePage"));
+const GoRedirect = lazy(() => import("./pages/GoRedirect"));
 
 function LoadingSpinner() {
   return (
@@ -47,10 +49,12 @@ function AppContent() {
           <Route path="/linktree-alternative" element={<LinktreeAlternative />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/admin-panel-basava" element={<AdminDashboard />} />
+          <Route path="/go/:id" element={<GoRedirect />} />
           <Route path="/:handle" element={<ProfilePage />} />
           <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
           <Route path="/help" element={<ProtectedRoute><HelpSupportPage /></ProtectedRoute>} />
           <Route path="/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
+          <Route path="/store" element={<ProtectedRoute><StorePage /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import WhatsAppIcon from "./icons/WhatsAppIcon";
 import PremiumBadge from "./PremiumBadge";
+import StorefrontSection from "./storefront/StorefrontSection";
 import { parseWhatsAppInput } from "../utils/whatsapp";
 
 const PLATFORM_META = {
@@ -705,6 +706,13 @@ const PublicProfileView = ({ handle, isPreview = false, prefetchedProfile = null
               <LinkGrid links={elsewhere} isDark={isDark} indexOffset={featured.length + contact.length} profileId={profileData.id} />
             </Section>
           )}
+
+          {/* Store */}
+          <StorefrontSection
+            profile={profileData}
+            isDark={isDark}
+            trackViews={!isPreview && user?.id !== profileData.user_id}
+          />
 
           {/* Empty state */}
           {socialLinks.length === 0 && (

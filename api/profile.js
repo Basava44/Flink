@@ -18,6 +18,7 @@ const APP_PAGES = {
   settings: "Settings",
   help: "Help & Support",
   analytics: "Analytics",
+  store: "My Store",
 };
 
 let templatePromise;
@@ -47,16 +48,40 @@ async function loadProfile(handle) {
     `flink_profiles?handle=eq.${encodeURIComponent(handle)}&select=user_id,handle,bio,location,website,profile_url,created_at,updated_at&limit=1`
   );
   if (!profile) return null;
-  const [users, links] = await Promise.all([
+  const [users, links, store] = await Promise.all([
     query(`users?id=eq.${profile.user_id}&select=name,profile_url&limit=1`),
     query(`social_links?user_id=eq.${profile.user_id}&select=platform,url,label&order=display_order.asc,created_at.asc`),
+    loadStore(profile.user_id),
   ]);
   const user = users[0] || {};
   return {
     profile: { ...profile, profile_url: profile.profile_url || user.profile_url },
     name: user.name,
     links,
+    store,
   };
+}
+
+// RLS only returns these rows for an enabled store on a public profile.
+// A store failure must not take the profile page down with it.
+async function loadStore(userId) {
+  try {
+    const [settings] = await query(`storefront_settings?user_id=eq.${userId}&is_enabled=eq.true&select=title&limit=1`);
+    if (!settings) return null;
+    const products = await query(
+      `products?user_id=eq.${userId}&is_published=eq.true&select=id,name,description,price,original_price,currency,category,image_path,product_type&order=display_order.asc&limit=50`
+    );
+    return {
+      title: settings.title,
+      products: products.map((p) => ({
+        ...p,
+        image: p.image_path ? `${SUPABASE_URL}/storage/v1/object/public/product-images/${p.image_path.split("/").map(encodeURIComponent).join("/")}` : null,
+      })),
+    };
+  } catch (err) {
+    console.error("Profile SEO: store lookup failed", err);
+    return null;
+  }
 }
 
 export default async function handler(req, res) {

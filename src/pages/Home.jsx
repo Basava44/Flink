@@ -4,13 +4,17 @@ import { useAuth } from "../hooks/useAuth";
 import { useTheme } from "../hooks/useTheme";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import HomeFaq from "../components/HomeFaq";
+import Reveal from "../components/Reveal";
+import RotatingWord from "../components/RotatingWord";
+import HandleMarquee from "../components/HandleMarquee";
+import LiveProfileSection from "../components/home/LiveProfileSection";
+import FeatureBento from "../components/home/FeatureBento";
+import HowItWorks from "../components/home/HowItWorks";
+import FinalCta from "../components/home/FinalCta";
+import { useTypingPlaceholder } from "../hooks/useTypingPlaceholder";
 import { supabase } from "../lib/supabase";
 import { RESERVED_HANDLES, SITE_DOMAIN } from "../utils/constants";
 import {
-  Link2,
-  Zap,
-  Users,
-  ArrowRight,
   Check,
   X,
   Instagram,
@@ -25,6 +29,8 @@ import {
   Moon,
 } from "lucide-react";
 
+const PLACEHOLDERS = ["yourname", "priya.creates", "rahul.films", "chai.and.code"];
+
 function Home() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
@@ -33,6 +39,7 @@ function Home() {
   const [handleInput, setHandleInput] = useState("");
   const [handleStatus, setHandleStatus] = useState(null);
   const checkTimeout = useRef(null);
+  const placeholder = useTypingPlaceholder(PLACEHOLDERS);
 
   useEffect(() => {
     const redirectToProfile = async () => {
@@ -80,7 +87,7 @@ function Home() {
   }
 
   return (
-    <div className={`min-h-screen ${isDark ? "bg-zinc-950 text-zinc-100" : "bg-white text-zinc-900"}`}>
+    <div className={`relative isolate min-h-screen ${isDark ? "bg-zinc-950 text-zinc-100" : "bg-white text-zinc-900"}`}>
       {/* Nav */}
       <nav className="relative max-w-5xl mx-auto px-4 sm:px-5 py-4 sm:py-5 flex items-center justify-between">
         <span className="text-xl font-bold bg-gradient-to-r from-pink-500 to-purple-500 bg-clip-text text-transparent">
@@ -124,19 +131,25 @@ function Home() {
             ? "bg-gradient-to-b from-purple-950/20 via-transparent to-transparent"
             : "bg-gradient-to-b from-purple-100/30 via-pink-50/10 to-transparent"
         }`} />
+        <div className={`absolute -top-32 left-[10%] w-[28rem] h-[28rem] rounded-full blur-3xl motion-safe:animate-drift ${
+          isDark ? "bg-purple-800/25" : "bg-purple-300/40"
+        }`} />
+        <div className={`absolute -top-20 right-[10%] w-[24rem] h-[24rem] rounded-full blur-3xl motion-safe:animate-drift-reverse ${
+          isDark ? "bg-pink-900/20" : "bg-pink-200/40"
+        }`} />
       </div>
 
       {/* Hero */}
       <section className="relative max-w-3xl mx-auto px-4 sm:px-5 pt-20 sm:pt-32 pb-16 sm:pb-20 text-center">
-        <h1 className="text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-[1.1] mb-5 sm:mb-6">
+        <h1 className="text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-[1.1] mb-5 sm:mb-6 motion-safe:animate-fade-up">
           All your socials.
           <br />
-          <span className="bg-gradient-to-r from-pink-500 to-purple-500 bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-pink-500 via-purple-500 to-pink-500 bg-[length:200%_auto] bg-clip-text text-transparent motion-safe:animate-shimmer">
             One link.
           </span>
         </h1>
 
-        <p className={`text-base sm:text-xl max-w-xl mx-auto mb-10 sm:mb-12 leading-relaxed ${
+        <p className={`text-base sm:text-xl max-w-xl mx-auto mb-10 sm:mb-12 leading-relaxed motion-safe:animate-fade-up [animation-delay:100ms] ${
           isDark ? "text-zinc-500" : "text-zinc-500"
         }`}>
           Stop sharing 10 different usernames. Create your Flink - a single link
@@ -144,7 +157,7 @@ function Home() {
         </p>
 
         {/* Handle claim input */}
-        <div className="max-w-md mx-auto">
+        <div className="max-w-md mx-auto motion-safe:animate-fade-up [animation-delay:200ms]">
           <div className={`flex items-center rounded-xl p-1.5 ${
             isDark
               ? "bg-zinc-900 border border-zinc-800"
@@ -157,7 +170,7 @@ function Home() {
               type="text"
               value={handleInput}
               onChange={(e) => checkHandle(e.target.value)}
-              placeholder="yourname"
+              placeholder={placeholder}
               className={`flex-1 min-w-0 px-1 py-3 text-sm bg-transparent outline-none ${
                 isDark ? "text-white placeholder-zinc-700" : "text-zinc-900 placeholder-zinc-400"
               }`}
@@ -195,26 +208,33 @@ function Home() {
 
       {/* Platform icons */}
       <section className="pb-20 sm:pb-24 px-4 sm:px-5">
-        <div className="max-w-2xl mx-auto text-center">
+        <div className="max-w-2xl mx-auto text-center motion-safe:animate-fade-up [animation-delay:300ms]">
           <p className={`text-xs font-medium uppercase tracking-widest mb-4 sm:mb-5 ${isDark ? "text-zinc-700" : "text-zinc-400"}`}>
-            Works with everything
+            Works with{" "}
+            <RotatingWord
+              words={["Instagram", "YouTube", "WhatsApp", "LinkedIn", "GitHub", "Email", "everything"]}
+              className={isDark ? "text-zinc-400" : "text-zinc-600"}
+            />
           </p>
           <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
             {[
-              { icon: Instagram, color: "from-pink-500 to-rose-500" },
-              { icon: Twitter, color: "from-sky-400 to-blue-500" },
-              { icon: Github, color: "from-gray-600 to-gray-800" },
-              { icon: Linkedin, color: "from-blue-600 to-blue-700" },
-              { icon: Youtube, color: "from-red-500 to-red-600" },
-              { icon: Mail, color: "from-blue-500 to-blue-600" },
-              { icon: Phone, color: "from-green-500 to-green-600" },
-              { icon: MessageCircle, color: "from-emerald-500 to-emerald-600" },
-            ].map(({ icon: _Icon, color }, i) => (
+              { icon: Instagram, color: "from-pink-500 to-rose-500", enter: "[animation-delay:400ms]", delay: "[animation-delay:0ms]" },
+              { icon: Twitter, color: "from-sky-400 to-blue-500", enter: "[animation-delay:450ms]", delay: "[animation-delay:-500ms]" },
+              { icon: Github, color: "from-gray-600 to-gray-800", enter: "[animation-delay:500ms]", delay: "[animation-delay:-1000ms]" },
+              { icon: Linkedin, color: "from-blue-600 to-blue-700", enter: "[animation-delay:550ms]", delay: "[animation-delay:-1500ms]" },
+              { icon: Youtube, color: "from-red-500 to-red-600", enter: "[animation-delay:600ms]", delay: "[animation-delay:-2000ms]" },
+              { icon: Mail, color: "from-blue-500 to-blue-600", enter: "[animation-delay:650ms]", delay: "[animation-delay:-2500ms]" },
+              { icon: Phone, color: "from-green-500 to-green-600", enter: "[animation-delay:700ms]", delay: "[animation-delay:-3000ms]" },
+              { icon: MessageCircle, color: "from-emerald-500 to-emerald-600", enter: "[animation-delay:750ms]", delay: "[animation-delay:-3500ms]" },
+            ].map(({ icon: _Icon, color, enter, delay }, i) => (
+              // Outer layer: pop-in + hover lift; inner layer: continuous float (separate transforms)
               <div
                 key={i}
-                className={`w-10 h-10 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center shadow-sm`}
+                className={`transition-transform duration-200 hover:-translate-y-1 hover:scale-110 motion-safe:animate-pop-in ${enter}`}
               >
-                <_Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-white" />
+                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center shadow-sm motion-safe:animate-float ${delay}`}>
+                  <_Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-white" />
+                </div>
               </div>
             ))}
             <span className={`text-xs font-medium ml-1 ${isDark ? "text-zinc-600" : "text-zinc-400"}`}>
@@ -222,119 +242,23 @@ function Home() {
             </span>
           </div>
         </div>
+        <div className="max-w-3xl mx-auto mt-12 sm:mt-14 motion-safe:animate-fade-up [animation-delay:800ms]">
+          <HandleMarquee isDark={isDark} />
+        </div>
       </section>
 
       {/* Divider */}
       <div className={`max-w-5xl mx-auto border-t ${isDark ? "border-zinc-900" : "border-zinc-100"}`} />
 
-      {/* Features */}
-      <section className="py-24 px-5">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3">
-              Why{" "}
-              <span className="bg-gradient-to-r from-pink-500 to-purple-500 bg-clip-text text-transparent">
-                Flink
-              </span>
-              ?
-            </h2>
-            <p className={`text-base max-w-lg mx-auto ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>
-              Everything you need to share your online identity
-            </p>
-          </div>
+      <LiveProfileSection isDark={isDark} />
 
-          <div className="grid sm:grid-cols-3 gap-5">
-            {[
-              {
-                icon: Link2,
-                title: "One link for everything",
-                desc: "Instagram, WhatsApp, Twitter, LinkedIn, email, phone - all from a single URL.",
-                gradient: "from-pink-500 to-rose-500",
-              },
-              {
-                icon: Zap,
-                title: "Save as contact",
-                desc: "Visitors can download your info directly to their phone with one tap.",
-                gradient: "from-purple-500 to-indigo-500",
-              },
-              {
-                icon: Users,
-                title: "Share anywhere",
-                desc: "Bio, resume, email signature, business card, or QR code. It just works.",
-                gradient: "from-blue-500 to-cyan-500",
-              },
-            ].map(({ icon: _Icon, title, desc, gradient }, i) => (
-              <div
-                key={i}
-                className={`group p-6 rounded-2xl transition-all duration-300 hover:scale-[1.02] hover:shadow-lg ${
-                  isDark
-                    ? "bg-zinc-900 border border-zinc-800 hover:border-zinc-700"
-                    : "bg-white border border-zinc-100 hover:border-zinc-200 hover:shadow-zinc-200/50"
-                }`}
-              >
-                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center mb-4 shadow-sm`}>
-                  <_Icon className="w-5 h-5 text-white" />
-                </div>
-                <h3 className="text-base font-semibold mb-2">{title}</h3>
-                <p className={`text-sm leading-relaxed ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>
-                  {desc}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <FeatureBento isDark={isDark} />
 
-      {/* How it works */}
-      <section className={`py-24 px-5 ${isDark ? "bg-zinc-900/50" : "bg-zinc-50"}`}>
-        <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Ready in 60 seconds
-            </h2>
-          </div>
-
-          <div className="grid sm:grid-cols-3 gap-10">
-            {[
-              { step: "1", title: "Sign up", desc: "Free account with email or Google", gradient: "from-pink-500 to-rose-500" },
-              { step: "2", title: "Add your links", desc: "Connect all your social profiles", gradient: "from-purple-500 to-indigo-500" },
-              { step: "3", title: "Share your Flink", desc: "One link everywhere you go", gradient: "from-blue-500 to-cyan-500" },
-            ].map(({ step, title, desc, gradient }, i) => (
-              <div key={i} className="text-center">
-                <div className={`w-10 h-10 rounded-full font-bold text-sm flex items-center justify-center mx-auto mb-4 bg-gradient-to-br ${gradient} text-white shadow-sm`}>
-                  {step}
-                </div>
-                <h3 className="text-base font-semibold mb-1">{title}</h3>
-                <p className={`text-sm ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HowItWorks isDark={isDark} />
 
       <HomeFaq isDark={isDark} />
 
-      {/* Final CTA */}
-      <section className="py-24 px-5">
-        <div className="max-w-lg mx-auto text-center">
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">
-            Your link, your{" "}
-            <span className="bg-gradient-to-r from-pink-500 to-purple-500 bg-clip-text text-transparent">
-              identity
-            </span>
-          </h2>
-          <p className={`text-base mb-8 ${isDark ? "text-zinc-500" : "text-zinc-500"}`}>
-            Join Flink and make connecting effortless.
-          </p>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-2 text-sm font-semibold px-6 py-3 rounded-xl text-white bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 transition-all duration-200 active:scale-95 shadow-sm hover:shadow-md"
-          >
-            Create your Flink
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </section>
+      <FinalCta isDark={isDark} />
 
       {/* Footer */}
       <footer className={`py-10 px-5 border-t ${isDark ? "border-zinc-800" : "border-zinc-100"}`}>

@@ -3,6 +3,8 @@ Allow: /
 Disallow: /settings
 Disallow: /help
 Disallow: /analytics
+Disallow: /store
+Disallow: /go/
 Disallow: /forgot-password
 Disallow: /reset-password
 

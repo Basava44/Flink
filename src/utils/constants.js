@@ -13,5 +13,6 @@ export const RESERVED_HANDLES = new Set([
   'admin', 'api', 'app', 'about', 'blog', 'contact',
   'dashboard', 'flink', 'home', 'notifications', 'friends',
   'search', 'explore', 'profile', 'edit', 'delete', 'linktree-alternative',
+  'store', 'go',
   'null', 'undefined', 'favicon.ico', 'robots.txt', 'sitemap.xml',
 ]);

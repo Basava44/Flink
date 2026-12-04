@@ -142,7 +142,7 @@ export function homeSeo() {
   return { head: headTags({ title: DEFAULT_TITLE, description: DEFAULT_DESC, path: "/", schema }), body };
 }
 
-export function profileSeo({ profile, name, links }) {
+export function profileSeo({ profile, name, links, store }) {
   const handle = profile.handle;
   const displayName = name?.trim() || handle;
   const path = `/${handle}`;
@@ -165,6 +165,7 @@ export function profileSeo({ profile, name, links }) {
       : `Connect with ${displayName} - all their links in one place on Flink.`;
 
   const sameAs = [...new Set([...publicLinks.map((l) => l.href), website].filter(Boolean))];
+  const products = store?.products || [];
   const schema = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
@@ -183,6 +184,24 @@ export function profileSeo({ profile, name, links }) {
       homeLocation: profile.location ? { "@type": "Place", name: profile.location } : undefined,
       sameAs: sameAs.length ? sameAs : undefined,
     },
+    hasPart: products.length
+      ? {
+          "@type": "ItemList",
+          name: store.title,
+          itemListElement: products.map((p, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            item: {
+              "@type": "Product",
+              name: p.name,
+              description: p.description || undefined,
+              image: p.image || undefined,
+              category: p.category || undefined,
+              offers: { "@type": "Offer", price: String(p.price), priceCurrency: p.currency, url: `${SITE_URL}/go/${p.id}` },
+            },
+          })),
+        }
+      : undefined,
   };
 
   const body = fallback(`
@@ -196,6 +215,13 @@ export function profileSeo({ profile, name, links }) {
           ${publicLinks.map((l) => `<li><a href="${esc(l.href)}" rel="me noopener">${esc(l.label)}</a></li>`).join("\n          ")}
           ${website ? `<li><a href="${esc(website)}" rel="me noopener">Website</a></li>` : ""}
         </ul>
+        ${products.length ? `<section>
+          <h2>${esc(store.title)}</h2>
+          <ul>
+            ${products.map((p) => `<li><a href="/go/${esc(p.id)}" rel="${p.product_type === "affiliate" ? "sponsored nofollow" : "nofollow"}">${esc(p.name)}</a> - ${esc(p.currency)} ${esc(p.price)}${p.category ? ` (${esc(p.category)})` : ""}</li>`).join("\n            ")}
+          </ul>
+          ${products.some((p) => p.product_type === "affiliate") ? "<p>Some links are affiliate links.</p>" : ""}
+        </section>` : ""}
       </main>
       <footer><a href="/">Create your own free Flink page</a></footer>
     `);

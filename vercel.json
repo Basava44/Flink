@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap.xml" },
+    { "source": "/go/:id", "destination": "/api/go?id=:id" },
     { "source": "/:handle([^/]+)", "destination": "/api/profile?handle=:handle" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],

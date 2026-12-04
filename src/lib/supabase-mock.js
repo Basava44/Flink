@@ -22,10 +22,19 @@ let tables = {
   reserved_handles: [],
   reports: [],
   support_requests: [],
+  storefront_settings: [],
+  products: [],
+  product_collections: [],
+  collection_products: [],
+  storefront_views: [],
+  product_clicks: [],
 };
 
 let nextId = 100;
 const genId = () => `mock-${++nextId}`;
+const genNumericId = () => ++nextId;
+// Storefront tables use numeric ids and timestamps like the real schema
+const STORE_TABLES = new Set(["products", "product_collections", "storefront_settings", "collection_products"]);
 
 // Auth state
 let currentSession = import.meta.env.VITE_MOCK_AUTH === "anonymous"
@@ -51,6 +60,7 @@ function createQueryBuilder(tableName) {
   let selectFields = "*";
   let operation = "select"; // select | insert | update | delete
   let payload = null;
+  let conflictCols = ["id"];
 
   const applyFilters = () => {
     let result = rows;
@@ -74,6 +84,8 @@ function createQueryBuilder(tableName) {
             return String(row[col]) === String(val);
           case "neq":
             return String(row[col]) !== String(val);
+          case "in":
+            return val.map(String).includes(String(row[col]));
           case "ilike":
             return String(row[col] || "")
               .toLowerCase()
@@ -190,6 +202,16 @@ function createQueryBuilder(tableName) {
       filters.push({ col, op: "ilike", val });
       return builder;
     },
+    in(col, val) {
+      filters.push({ col, op: "in", val });
+      return builder;
+    },
+    upsert(data, opts = {}) {
+      operation = "upsert";
+      payload = Array.isArray(data) ? data : [data];
+      conflictCols = (opts.onConflict || "id").split(",").map((c) => c.trim());
+      return builder;
+    },
     or(expr) {
       orFilter = expr;
       return builder;
@@ -212,7 +234,11 @@ function createQueryBuilder(tableName) {
       return builder;
     },
     // Terminal — returns a promise-like thenable
-    then(resolve, reject) {
+    // Returns a real promise so chained .then() works like supabase-js
+    then(onFulfilled, onRejected) {
+      return new Promise((resolve, reject) => builder.execute(resolve, reject)).then(onFulfilled, onRejected);
+    },
+    execute(resolve, reject) {
       try {
         let result;
 
@@ -222,14 +248,31 @@ function createQueryBuilder(tableName) {
             break;
           }
           case "insert": {
+            const now = new Date().toISOString();
             const inserted = payload.map((item) => ({
-              id: item.id || genId(),
+              id: item.id || (STORE_TABLES.has(tableName) ? genNumericId() : genId()),
+              ...(STORE_TABLES.has(tableName) ? { created_at: now, updated_at: now } : {}),
               ...item,
             }));
             tables[tableName] = [...(tables[tableName] || []), ...inserted];
             rows = inserted;
             filters = []; // clear filters for select after insert
             result = selectFields ? inserted : inserted;
+            break;
+          }
+          case "upsert": {
+            const now = new Date().toISOString();
+            result = payload.map((item) => {
+              const table = tables[tableName];
+              const idx = table.findIndex((r) => conflictCols.every((c) => String(r[c]) === String(item[c])));
+              if (idx !== -1) {
+                table[idx] = { ...table[idx], ...item, updated_at: now };
+                return table[idx];
+              }
+              const row = { id: genNumericId(), created_at: now, updated_at: now, ...item };
+              table.push(row);
+              return row;
+            });
             break;
           }
           case "update": {
@@ -294,13 +337,16 @@ function createStorageBucket(bucketName) {
     storageBuckets[bucketName] = {};
   }
   return {
-    upload(path, _file, _opts = {}) {
-      storageBuckets[bucketName][path] = true;
+    upload(path, file, _opts = {}) {
+      // Keep a blob URL so uploaded images actually render in mock mode
+      storageBuckets[bucketName][path] =
+        typeof URL !== "undefined" && file instanceof Blob ? URL.createObjectURL(file) : true;
       return Promise.resolve({ data: { path }, error: null });
     },
     getPublicUrl(path) {
+      const stored = storageBuckets[bucketName][path];
       return {
-        data: { publicUrl: `/mock-storage/${bucketName}/${path}` },
+        data: { publicUrl: typeof stored === "string" ? stored : `/mock-storage/${bucketName}/${path}` },
       };
     },
     list(path = "") {
@@ -317,6 +363,91 @@ function createStorageBucket(bucketName) {
       return Promise.resolve({ data: paths.map((path) => ({ name: path })), error: null });
     },
   };
+}
+
+// ---- Storefront RPCs (same rules as supabase/migrations/004_creator_storefront.sql) ----
+
+function storefrontIsPublic(userId) {
+  const profile = tables.flink_profiles.find((p) => p.user_id === userId);
+  const settings = tables.storefront_settings.find((s) => s.user_id === userId);
+  return Boolean(profile && !profile.is_private && settings?.is_enabled);
+}
+
+function mockStorefrontRpc(name, params) {
+  const now = Date.now();
+  const within = (iso, ms) => now - new Date(iso).getTime() < ms;
+
+  if (name === "record_storefront_view") {
+    const profile = tables.flink_profiles.find((p) => String(p.id) === String(params.p_profile_id));
+    const visitor = params.p_visitor_id;
+    const dup = tables.storefront_views.some(
+      (v) => v.visitor_id === visitor && v.profile_id === profile?.id && within(v.viewed_at, 30 * 60_000)
+    );
+    if (visitor && profile && storefrontIsPublic(profile.user_id) && !dup) {
+      tables.storefront_views.push({
+        id: genNumericId(), profile_id: profile.id, visitor_id: visitor,
+        referrer: params.p_referrer || null, viewed_at: new Date().toISOString(),
+      });
+    }
+    return { data: null, error: null };
+  }
+
+  if (name === "record_product_click") {
+    const product = tables.products.find((p) => String(p.id) === String(params.p_product_id));
+    if (!product || !product.is_published || !storefrontIsPublic(product.user_id)) return { data: [], error: null };
+    const type = product.product_type === "affiliate" ? "affiliate" : "regular";
+    const url = type === "affiliate" ? product.affiliate_url : product.product_url;
+    const collection = tables.product_collections.find((c) => String(c.id) === String(params.p_collection_id));
+    const inCollection = collection?.is_published && tables.collection_products.some(
+      (cp) => cp.collection_id === collection.id && cp.product_id === product.id
+    );
+    const visitor = params.p_visitor_id;
+    const dup = tables.product_clicks.some(
+      (c) => c.visitor_id === visitor && c.product_id === product.id && within(c.clicked_at, 30_000)
+    );
+    if (visitor && !dup) {
+      tables.product_clicks.push({
+        id: genNumericId(), product_id: product.id,
+        profile_id: tables.flink_profiles.find((p) => p.user_id === product.user_id)?.id,
+        collection_id: inCollection ? collection.id : null, visitor_id: visitor,
+        referrer: params.p_referrer || null, destination_type: type, clicked_at: new Date().toISOString(),
+      });
+    }
+    return { data: [{ redirect_url: url, link_type: type }], error: null };
+  }
+
+  if (name === "get_storefront_analytics") {
+    const userId = currentSession?.user?.id;
+    if (!userId) return { data: null, error: { message: "permission denied" } };
+    const profileId = tables.flink_profiles.find((p) => p.user_id === userId)?.id;
+    const inRange = (iso) => iso >= params.p_start && iso < params.p_end;
+    const views = tables.storefront_views.filter((v) => v.profile_id === profileId && inRange(v.viewed_at));
+    const clicks = tables.product_clicks.filter((c) => c.profile_id === profileId && inRange(c.clicked_at));
+    const group = (rows, key) => Object.values(rows.reduce((acc, r) => {
+      if (r[key] == null) return acc;
+      const g = (acc[r[key]] ||= { [key]: r[key], clicks: 0, visitors: new Set() });
+      g.clicks += 1;
+      g.visitors.add(r.visitor_id);
+      return acc;
+    }, {})).map(({ visitors, ...g }) => ({ ...g, unique_clicks: visitors.size })).sort((a, b) => b.clicks - a.clicks);
+    const daily = {};
+    views.forEach((v) => { const d = v.viewed_at.slice(0, 10); (daily[d] ||= { day: d, views: 0, clicks: 0 }).views += 1; });
+    clicks.forEach((c) => { const d = c.clicked_at.slice(0, 10); (daily[d] ||= { day: d, views: 0, clicks: 0 }).clicks += 1; });
+    return {
+      data: {
+        total_views: views.length,
+        unique_visitors: new Set(views.map((v) => v.visitor_id)).size,
+        total_clicks: clicks.length,
+        unique_clickers: new Set(clicks.map((c) => c.visitor_id)).size,
+        products: group(clicks, "product_id"),
+        collections: group(clicks, "collection_id"),
+        daily: Object.values(daily).sort((a, b) => a.day.localeCompare(b.day)),
+      },
+      error: null,
+    };
+  }
+
+  return null;
 }
 
 // ---- Mock Supabase client ----
@@ -399,6 +530,9 @@ export const supabase = {
       tables.support_requests.push(request);
       return { data: request.id, error: null };
     }
+
+    const storeRpc = mockStorefrontRpc(functionName, params);
+    if (storeRpc) return storeRpc;
 
     return {
       data: null,

@@ -15,6 +15,7 @@ const STATIC_PATHS = new Set([
   "/help",
   "/privacy",
   "/terms",
+  "/store",
 ]);
 
 export const config = {

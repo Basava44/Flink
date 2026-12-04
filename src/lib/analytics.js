@@ -1,7 +1,7 @@
 import { supabase } from "./supabase";
 
 // Simple visitor fingerprint based on browser properties (no PII)
-const getVisitorId = () => {
+export const getVisitorId = () => {
   const raw = [
     navigator.userAgent,
     navigator.language,

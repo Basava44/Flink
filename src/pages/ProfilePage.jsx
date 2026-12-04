@@ -26,6 +26,7 @@ import {
   Download,
   HelpCircle,
   BarChart3,
+  ShoppingBag,
 } from "lucide-react";
 import QRCodeImg from "../components/QRCode";
 import PremiumBadge from "../components/PremiumBadge";
@@ -385,6 +386,16 @@ function ProfilePage() {
                 <BarChart3 className="w-4 h-4" />
               </button>
             )}
+            <button
+              onClick={() => navigate("/store")}
+              aria-label="My Store"
+              title="My Store"
+              className={`p-2.5 rounded-lg transition-all duration-200 active:scale-95 ${
+                isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
+              }`}
+            >
+              <ShoppingBag className="w-4 h-4" />
+            </button>
             <button
               onClick={() => navigate("/help")}
               aria-label="Help"

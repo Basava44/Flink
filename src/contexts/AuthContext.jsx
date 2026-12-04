@@ -480,6 +480,31 @@ export const AuthProvider = ({ children }) => {
         }
       }
 
+      // Product images live under <user_id>/ in their own bucket
+      const { data: productImages, error: productListError } = await supabase.storage
+        .from("product-images")
+        .list(user.id, { limit: 1000 });
+
+      if (productListError) {
+        console.error("Error listing product images before account deletion:", productListError);
+        return { error: productListError };
+      }
+
+      const productImagePaths = (productImages || [])
+        .filter((file) => file.id !== null)
+        .map((file) => `${user.id}/${file.name}`);
+
+      if (productImagePaths.length > 0) {
+        const { error: removeProductsError } = await supabase.storage
+          .from("product-images")
+          .remove(productImagePaths);
+
+        if (removeProductsError) {
+          console.error("Error deleting product images:", removeProductsError);
+          return { error: removeProductsError };
+        }
+      }
+
       const { error } = await supabase.rpc("delete_user_account");
       if (error) {
         console.error("Error deleting account:", error);
